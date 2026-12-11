@@ -28,10 +28,16 @@ jobs:
           channel: stable
 
       - name: Create Flutter project
-        run: flutter create --project-name price_hop .
+        run: |
+          if [ ! -f pubspec.yaml ]; then
+            flutter create --project-name price_hop .
+          fi
 
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          cp main.dart lib/main.dart
+          flutter pub add url_launcher
+          flutter pub get
 
       - name: Build APK
         run: flutter build apk --release
@@ -41,7 +47,4 @@ jobs:
         with:
           name: price-hop-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-
-                  
-
-            
+          
