@@ -1,19 +1,13 @@
-
-                              
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-void main() {
-  runApp(const PriceHopApp());
-}
+void main() => runApp(const PriceHopApp());
 
 const Color red = Color(0xFFFF1744);
-const Color deepRed = Color(0xFFB00020);
-const Color bg = Color(0xFF09090D);
-const Color surface = Color(0xFF17171F);
 const Color cyan = Color(0xFF00E5FF);
+const Color bg = Color(0xFF09090D);
+const Color surface = Color(0xFF17171F;
 
 class PriceHopApp extends StatelessWidget {
   const PriceHopApp({super.key});
@@ -29,35 +23,21 @@ class PriceHopApp extends StatelessWidget {
         colorScheme: const ColorScheme.dark(
           primary: red,
           secondary: cyan,
-          surface: surface,
         ),
         appBarTheme: const AppBarTheme(
           backgroundColor: bg,
           foregroundColor: Colors.white,
-          elevation: 0,
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: surface,
-          hintStyle: const TextStyle(color: Colors.white38),
-          labelStyle: const TextStyle(color: Colors.white70),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: red),
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: red,
-            foregroundColor: Colors.white,
-            minimumSize: const Size(double.infinity, 54),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
+            borderSide: const BorderSide(color: red, width: 2),
           ),
         ),
       ),
@@ -65,6 +45,8 @@ class PriceHopApp extends StatelessWidget {
     );
   }
 }
+
+// ---------------- MAIN NAVIGATION ----------------
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -82,7 +64,7 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: Row(
           children: [
-            const ArcReactor(size: 36),
+            const ArcReactor(size: 35),
             const SizedBox(width: 12),
             const Text(
               'PRICE HOP',
@@ -103,7 +85,7 @@ class _HomePageState extends State<HomePage> {
       ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: surface,
-        indicatorColor: red.withOpacity(0.20),
+        indicatorColor: red.withOpacity(0.2),
         selectedIndex: page,
         onDestinationSelected: (value) {
           setState(() => page = value);
@@ -112,11 +94,11 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(
             icon: Icon(Icons.shopping_bag_outlined),
             selectedIcon: Icon(Icons.shopping_bag, color: red),
-            label: 'Products',
+            label: 'PRODUCT',
           ),
           NavigationDestination(
             icon: Icon(Icons.link),
-            selectedIcon: Icon(Icons.link, color: red),
+            selectedIcon: Icon(Icons.link, color: cyan),
             label: 'URL',
           ),
         ],
@@ -180,8 +162,8 @@ class ReactorPainter extends CustomPainter {
     final radius = size.width / 2;
 
     final glow = Paint()
-      ..color = cyan.withOpacity(0.16)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
+      ..color = cyan.withOpacity(0.2)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
 
     canvas.drawCircle(center, radius * 0.9, glow);
 
@@ -232,14 +214,14 @@ class ReactorPainter extends CustomPainter {
   }
 }
 
-// ---------------- SHOPPING LINKS ----------------
+// ---------------- SHOP DATA ----------------
 
 class Shop {
   final String name;
-  final String logo;
+  final String category;
   final String Function(String) search;
 
-  const Shop(this.name, this.logo, this.search);
+  const Shop(this.name, this.category, this.search);
 }
 
 final List<Shop> shops = [
@@ -275,10 +257,9 @@ final List<Shop> shops = [
   ),
 ];
 
-Future<void> openLink(
-  BuildContext context,
-  String link,
-) async {
+// ---------------- URL HANDLING ----------------
+
+Future<void> openLink(BuildContext context, String link) async {
   final uri = Uri.tryParse(link);
 
   if (uri == null ||
@@ -299,19 +280,19 @@ Future<void> openLink(
 
     if (!success && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open this link')),
+        const SnackBar(content: Text('Could not open link')),
       );
     }
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open this link')),
+        const SnackBar(content: Text('Could not open link')),
       );
     }
   }
 }
 
-// ---------------- PRODUCT SEARCH PAGE ----------------
+// ---------------- PRODUCT PAGE ----------------
 
 class ProductPage extends StatefulWidget {
   const ProductPage({super.key});
@@ -325,6 +306,7 @@ class _ProductPageState extends State<ProductPage> {
   final brandController = TextEditingController();
 
   String query = '';
+  bool searched = false;
 
   @override
   void dispose() {
@@ -345,7 +327,8 @@ class _ProductPageState extends State<ProductPage> {
     }
 
     setState(() {
-      query = '$brand $product'.trim();
+      query = [brand, product].where((s) => s.isNotEmpty).join(' ');
+      searched = true;
     });
 
     FocusScope.of(context).unfocus();
@@ -356,32 +339,24 @@ class _ProductPageState extends State<ProductPage> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const SizedBox(height: 12),
-
+        const SizedBox(height: 15),
         const Center(child: ArcReactor(size: 100)),
-
         const SizedBox(height: 20),
-
         const Text(
           'FIND YOUR PRODUCT',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w900,
-            letterSpacing: 1.2,
           ),
         ),
-
         const SizedBox(height: 8),
-
         const Text(
-          'One search. Multiple shopping platforms.',
+          'Search across shopping platforms',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white54),
         ),
-
-        const SizedBox(height: 28),
-
+        const SizedBox(height: 25),
         TextField(
           controller: brandController,
           textCapitalization: TextCapitalization.words,
@@ -391,9 +366,7 @@ class _ProductPageState extends State<ProductPage> {
             hintText: 'Nike, Samsung, Apple...',
           ),
         ),
-
         const SizedBox(height: 14),
-
         TextField(
           controller: productController,
           textCapitalization: TextCapitalization.words,
@@ -404,55 +377,28 @@ class _ProductPageState extends State<ProductPage> {
             hintText: 'Shoes, headphones, skincare...',
           ),
         ),
-
         const SizedBox(height: 18),
-
         ElevatedButton.icon(
           onPressed: search,
           icon: const Icon(Icons.compare_arrows),
-          label: const Text(
-            'COMPARE PRODUCTS',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1,
-            ),
-          ),
+          label: const Text('COMPARE PRODUCTS'),
         ),
-
-        const SizedBox(height: 28),
-
-        if (query.isNotEmpty) ...[
+        const SizedBox(height: 25),
+        if (searched) ...[
           Text(
-            'SEARCH RESULTS FOR',
-            style: TextStyle(
+            'RESULTS FOR: $query',
+            style: const TextStyle(
               color: red,
               fontWeight: FontWeight.bold,
-              letterSpacing: 1,
             ),
           ),
-
           const SizedBox(height: 12),
-
-          ...shops.map((shop) => ShopCard(
-                shop: shop,
-                query: query,
-              )),
-        ] else ...[
-          const Text(
-            'SHOP ACROSS PLATFORMS',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.white60,
-              letterSpacing: 1,
+          ...shops.map(
+            (shop) => ShopCard(
+              shop: shop,
+              query: query,
             ),
           ),
-
-          const SizedBox(height: 12),
-
-          ...shops.map((shop) => ShopCard(
-                shop: shop,
-                query: '',
-              )),
         ],
       ],
     );
@@ -472,30 +418,55 @@ class _UrlPageState extends State<UrlPage> {
   final urlController = TextEditingController();
   final termController = TextEditingController();
 
-  String extracted = '';
+  String originalUrl = '';
+  bool analyzed = false;
 
-  @override
-  void dispose() {
-    urlController.dispose();
-    termController.dispose();
-    super.dispose();
-  }
-
-  String extractProduct(String url) {
-    final uri = Uri.tryParse(url);
+  String extractProduct(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl.trim());
 
     if (uri == null || uri.host.isEmpty) return '';
 
-    String path = uri.pathSegments.join(' ');
+    // Try useful product name parameters first.
+    const nameKeys = [
+      'product',
+      'product_name',
+      'title',
+      'name',
+      'q',
+    ];
 
-    path = path
-        .replaceAll(RegExp(r'\.(html|htm|php)$', caseSensitive: false), '')
-        .replaceAll(RegExp(r'[-_]+'), ' ')
-        .replaceAll(RegExp(r'\b\d{5,}\b'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+    for (final key in nameKeys) {
+      final value = uri.queryParameters[key];
 
-    return path;
+      if (value != null && value.trim().isNotEmpty) {
+        return cleanProductName(value);
+      }
+    }
+
+    // Otherwise use the final URL path segment.
+    if (uri.pathSegments.isEmpty) return '';
+
+    return cleanProductName(uri.pathSegments.last);
+  }
+
+  String cleanProductName(String text) {
+    text = Uri.decodeComponent(text);
+
+    text = text.replaceAll(
+      RegExp(r'\.(html|htm|php|aspx)$', caseSensitive: false),
+      '',
+    );
+
+    text = text.replaceAll(RegExp(r'[-_]+'), ' ');
+
+    text = text.replaceAll(
+      RegExp(r'\b\d{6,}\b'),
+      '',
+    );
+
+    text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+    return text;
   }
 
   void analyze() {
@@ -512,12 +483,23 @@ class _UrlPageState extends State<UrlPage> {
       return;
     }
 
+    final productName = extractProduct(raw);
+
     setState(() {
-      extracted = extractProduct(raw);
-      termController.text = extracted;
+      originalUrl = raw;
+      termController.text = productName;
+      analyzed = true;
     });
 
     FocusScope.of(context).unfocus();
+
+    if (productName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter the product name manually below'),
+        ),
+      );
+    }
   }
 
   @override
@@ -525,12 +507,9 @@ class _UrlPageState extends State<UrlPage> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const SizedBox(height: 12),
-
+        const SizedBox(height: 15),
         const Center(child: ArcReactor(size: 90)),
-
         const SizedBox(height: 20),
-
         const Text(
           'PRODUCT URL SEARCH',
           textAlign: TextAlign.center,
@@ -539,17 +518,13 @@ class _UrlPageState extends State<UrlPage> {
             fontWeight: FontWeight.w900,
           ),
         ),
-
         const SizedBox(height: 8),
-
         const Text(
-          'Paste a product link to open the original item or search for it elsewhere.',
+          'Paste a product link and search other platforms',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white54),
         ),
-
-        const SizedBox(height: 28),
-
+        const SizedBox(height: 25),
         TextField(
           controller: urlController,
           keyboardType: TextInputType.url,
@@ -559,29 +534,22 @@ class _UrlPageState extends State<UrlPage> {
             prefixIcon: Icon(Icons.link),
           ),
         ),
-
         const SizedBox(height: 14),
-
         ElevatedButton.icon(
           onPressed: analyze,
           icon: const Icon(Icons.travel_explore),
           label: const Text('ANALYZE URL'),
         ),
-
-        if (extracted.isNotEmpty) ...[
-          const SizedBox(height: 24),
-
+        if (analyzed) ...[
+          const SizedBox(height: 25),
           const Text(
-            'PRODUCT IDENTIFIER',
+            'PRODUCT NAME',
             style: TextStyle(
               color: red,
               fontWeight: FontWeight.bold,
-              letterSpacing: 1,
             ),
           ),
-
           const SizedBox(height: 12),
-
           TextField(
             controller: termController,
             decoration: const InputDecoration(
@@ -589,14 +557,9 @@ class _UrlPageState extends State<UrlPage> {
               prefixIcon: Icon(Icons.edit),
             ),
           ),
-
-          const SizedBox(height: 16),
-
+          const SizedBox(height: 15),
           OutlinedButton.icon(
-            onPressed: () => openLink(
-              context,
-              urlController.text.trim(),
-            ),
+            onPressed: () => openLink(context, originalUrl),
             icon: const Icon(Icons.open_in_browser),
             label: const Text('OPEN ORIGINAL PRODUCT PAGE'),
             style: OutlinedButton.styleFrom(
@@ -605,24 +568,21 @@ class _UrlPageState extends State<UrlPage> {
               side: const BorderSide(color: cyan),
             ),
           ),
-
-          const SizedBox(height: 24),
-
+          const SizedBox(height: 25),
           const Text(
-            'SEARCH ON OTHER PLATFORMS',
+            'SEARCH OTHER PLATFORMS',
             style: TextStyle(
               color: red,
               fontWeight: FontWeight.bold,
-              letterSpacing: 1,
             ),
           ),
-
           const SizedBox(height: 12),
-
-          ...shops.map((shop) => ShopCard(
-                shop: shop,
-                query: termController.text,
-              )),
+          ...shops.map(
+            (shop) => ShopCard(
+              shop: shop,
+              query: termController.text,
+            ),
+          ),
         ],
       ],
     );
@@ -671,29 +631,29 @@ class ShopCard extends StatelessWidget {
         ),
         title: Text(
           shop.name,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Text(
-          shop.logo,
+          shop.category,
           style: const TextStyle(color: Colors.white38),
         ),
-        trailing: const Icon(
-          Icons.open_in_new,
-          color: cyan,
-        ),
+        trailing: const Icon(Icons.open_in_new, color: cyan),
         onTap: () {
-          if (query.isEmpty) {
+          final searchTerm = query.trim();
+
+          if (searchTerm.isEmpty) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Search for a product first')),
+              const SnackBar(
+                content: Text('Search for a product first'),
+              ),
             );
             return;
           }
 
-          openLink(context, shop.search(query));
+          openLink(context, shop.search(searchTerm));
         },
       ),
     );
   }
 }
+                            
