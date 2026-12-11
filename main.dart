@@ -7,7 +7,7 @@ void main() => runApp(const PriceHopApp());
 const Color red = Color(0xFFFF1744);
 const Color cyan = Color(0xFF00E5FF);
 const Color bg = Color(0xFF09090D);
-const Color surface = Color(0xFF17171F;
+const Color surface = Color(0xFF17171F);
 
 class PriceHopApp extends StatelessWidget {
   const PriceHopApp({super.key});
