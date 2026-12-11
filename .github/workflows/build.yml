@@ -30,6 +30,9 @@ jobs:
       - name: Create Flutter project
         run: flutter create --project-name price_hop .
 
+      - name: Copy Price Hop app code
+        run: cp main.dart lib/main.dart
+
       - name: Add URL launcher
         run: flutter pub add url_launcher
 
