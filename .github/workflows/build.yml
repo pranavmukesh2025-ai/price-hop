@@ -1,47 +1,567 @@
 
-name: Build Price Hop APK
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+void main() => runApp(const PriceHopApp());
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+const red = Color(0xFFFF1744);
+const cyan = Color(0xFF00E5FF);
+const bg = Color(0xFF09090D);
+const panel = Color(0xFF17171F);
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+class PriceHopApp extends StatelessWidget {
+  const PriceHopApp({super.key});
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: bg,
+        colorScheme: const ColorScheme.dark(
+          primary: red,
+          secondary: cyan,
+        ),
+        useMaterial3: true,
+      ),
+      home: const Home(),
+    );
+  }
+}
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.24.5'
-          channel: stable
+class Home extends StatefulWidget {
+  const Home({super.key});
 
-      - name: Create Flutter project
-        run: flutter create --project-name price_hop .
+  @override
+  State<Home> createState() => _HomeState();
+}
 
-      - name: Copy Price Hop app code
-        run: cp main.dart lib/main.dart
+class _HomeState extends State<Home>
+    with SingleTickerProviderStateMixin {
+  int page = 0;
 
-      - name: Add URL launcher
-        run: flutter pub add url_launcher
+  final product = TextEditingController();
+  final brand = TextEditingController();
+  final url = TextEditingController();
+  final urlTerm = TextEditingController();
 
-      - name: Build APK
-        run: flutter build apk --release
+  late AnimationController reactor;
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: price-hop-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          
+  @override
+  void initState() {
+    super.initState();
+    reactor = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+  }
+
+  @override
+  void dispose() {
+    product.dispose();
+    brand.dispose();
+    url.dispose();
+    urlTerm.dispose();
+    reactor.dispose();
+    super.dispose();
+  }
+
+  Future<void> open(String link) async {
+    final uri = Uri.tryParse(link);
+
+    if (uri == null || !uri.hasScheme) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid link')),
+      );
+      return;
+    }
+
+    try {
+      final ok = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open link')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open link')),
+        );
+      }
+    }
+  }
+
+  Map<String, String> productLinks() {
+    final b = brand.text.trim();
+    final q = product.text.trim();
+    final term = Uri.encodeComponent('$b $q'.trim());
+
+    return {
+      'Myntra': 'https://www.myntra.com/search?q=$term',
+      'Nykaa': 'https://www.nykaa.com/search/result/?q=$term',
+      'Ajio': 'https://www.ajio.com/search/?text=$term',
+      'Amazon': 'https://www.amazon.in/s?k=$term',
+      'Flipkart': 'https://www.flipkart.com/search?q=$term',
+      if (b.isNotEmpty)
+        '$b Official Website':
+            'https://www.google.com/search?q=${Uri.encodeComponent('$b official website $q buy')}',
+    };
+  }
+
+  Map<String, String> urlLinks() {
+    final q = urlTerm.text.trim();
+
+    if (q.isEmpty) return {};
+
+    final term = Uri.encodeComponent(q);
+
+    return {
+      'Amazon': 'https://www.amazon.in/s?k=$term',
+      'Flipkart': 'https://www.flipkart.com/search?q=$term',
+      'Myntra': 'https://www.myntra.com/search?q=$term',
+      'Nykaa': 'https://www.nykaa.com/search/result/?q=$term',
+      'Ajio': 'https://www.ajio.com/search/?text=$term',
+      'Google Shopping':
+          'https://www.google.com/search?tbm=shop&q=$term',
+    };
+  }
+
+  Widget reactorWidget() {
+    return AnimatedBuilder(
+      animation: reactor,
+      builder: (context, child) {
+        final glow = 15 + reactor.value * 30;
+
+        return Container(
+          width: 150,
+          height: 150,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: cyan.withOpacity(0.25),
+                blurRadius: glow,
+                spreadRadius: reactor.value * 3,
+              ),
+            ],
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFF777788),
+                      Color(0xFF15151F),
+                      Color(0xFF555566),
+                    ],
+                  ),
+                  border: Border.all(color: red, width: 3),
+                ),
+              ),
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: cyan, width: 3),
+                  color: const Color(0xFF101820),
+                ),
+              ),
+              Container(
+                width: 85,
+                height: 85,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const RadialGradient(
+                    colors: [
+                      Colors.white,
+                      cyan,
+                      Color(0xFF0077AA),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: cyan.withOpacity(0.7),
+                      blurRadius: glow,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.bolt,
+                size: 48,
+                color: Color(0xFF10151C),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget inputField(
+    TextEditingController controller,
+    String label,
+    IconData icon,
+  ) {
+    return TextField(
+      controller: controller,
+      style: const TextStyle(color: Colors.white),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: red),
+        filled: true,
+        fillColor: panel,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFF383843)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: red, width: 2),
+        ),
+      ),
+    );
+  }
+
+  Widget header() {
+    return Column(
+      children: [
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.bolt, color: red, size: 35),
+            SizedBox(width: 8),
+            Text(
+              'PRICE HOP',
+              style: TextStyle(
+                fontSize: 27,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 3,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'YOUR SHOPPING. SUPERCHARGED.',
+          style: TextStyle(
+            color: cyan,
+            letterSpacing: 2,
+            fontSize: 10,
+          ),
+        ),
+        const SizedBox(height: 22),
+        reactorWidget(),
+        const SizedBox(height: 12),
+        const Text(
+          'ARC REACTOR ONLINE',
+          style: TextStyle(
+            color: cyan,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 2,
+          ),
+        ),
+        const SizedBox(height: 25),
+      ],
+    );
+  }
+
+  Widget linkCard(String name, String link) {
+    return Card(
+      color: panel,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFF383843)),
+      ),
+      child: ListTile(
+        leading: const Icon(
+          Icons.shopping_bag_outlined,
+          color: red,
+        ),
+        title: Text(
+          name,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        trailing: const Icon(Icons.open_in_new, color: cyan),
+        onTap: () => open(link),
+      ),
+    );
+  }
+
+  Widget productPage() {
+    final results = productLinks();
+
+    return ListView(
+      padding: const EdgeInsets.all(22),
+      children: [
+        header(),
+        inputField(
+          product,
+          'Search product',
+          Icons.search,
+        ),
+        const SizedBox(height: 15),
+        inputField(
+          brand,
+          'Brand (optional)',
+          Icons.local_offer_outlined,
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          height: 55,
+          child: ElevatedButton(
+            onPressed: () {
+              if (product.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Enter a product first'),
+                  ),
+                );
+                return;
+              }
+
+              setState(() {});
+              reactor.repeat(reverse: true);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: red,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: const Text(
+              'COMPARE PRICES',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        if (product.text.trim().isNotEmpty) ...[
+          const Text(
+            'SHOPPING DESTINATIONS',
+            style: TextStyle(
+              color: cyan,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...results.entries.map(
+            (e) => linkCard(e.key, e.value),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget urlPage() {
+    return ListView(
+      padding: const EdgeInsets.all(22),
+      children: [
+        header(),
+        const Text(
+          'PRODUCT URL SEARCH',
+          style: TextStyle(
+            color: cyan,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Paste a product link and search other stores '
+          'for the same item.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        const SizedBox(height: 20),
+        inputField(
+          url,
+          'Paste original product URL',
+          Icons.link,
+        ),
+        const SizedBox(height: 15),
+        inputField(
+          urlTerm,
+          'Product name / model',
+          Icons.search,
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          height: 55,
+          child: ElevatedButton(
+            onPressed: () {
+              final link = url.text.trim();
+
+              if (link.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Paste a product URL first'),
+                  ),
+                );
+                return;
+              }
+
+              final uri = Uri.tryParse(link);
+
+              if (uri == null ||
+                  !uri.hasScheme ||
+                  !(uri.scheme == 'http' || uri.scheme == 'https')) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Enter a valid HTTP product URL'),
+                  ),
+                );
+                return;
+              }
+
+              if (urlTerm.text.trim().isEmpty) {
+                urlTerm.text = uri.pathSegments.isNotEmpty
+                    ? uri.pathSegments.last
+                        .replaceAll('-', ' ')
+                        .replaceAll('_', ' ')
+                    : uri.host;
+              }
+
+              setState(() {});
+              reactor.repeat(reverse: true);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: red,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: const Text(
+              'FIND PRODUCT',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        if (url.text.trim().isNotEmpty) ...[
+          linkCard('OPEN ORIGINAL PRODUCT', url.text.trim()),
+          const SizedBox(height: 12),
+          const Text(
+            'SEARCH OTHER STORES',
+            style: TextStyle(
+              color: cyan,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...urlLinks().entries.map(
+            (e) => linkCard(e.key, e.value),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: IndexedStack(
+          index: page,
+          children: [
+            productPage(),
+            urlPage(),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF111118),
+          border: Border(
+            top: BorderSide(color: red, width: 1),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () {
+                  setState(() => page = 0);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.shopping_bag,
+                        color: page == 0 ? red : Colors.grey,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'PRODUCT',
+                        style: TextStyle(
+                          color: page == 0 ? red : Colors.grey,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: () {
+                  setState(() => page = 1);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.link,
+                        color: page == 1 ? cyan : Colors.grey,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'URL',
+                        style: TextStyle(
+                          color: page == 1 ? cyan : Colors.grey,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
